@@ -1,29 +1,25 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { createClient } from 'microcms-js-sdk';
 import type { FlyerEvent } from '@/types/events';
-import { getOneMonthAgo } from '@/lib/dateUtils';
 
-const client = createClient({
-  serviceDomain: 'theam44blox',
-  apiKey: process.env.NEXT_PUBLIC_MICROCMS_API_KEY || '',
-});
-
+/** フライヤー掲載イベントを BFF（/api/flyer-events）経由で取得する */
 export function useFlyerEvents(): FlyerEvent[] {
   const [events, setEvents] = useState<FlyerEvent[]>([]);
 
   useEffect(() => {
-    const oneMonthAgoISO = getOneMonthAgo().toISOString();
-    client
-      .getList({
-        endpoint: 'calendar-fryer',
-        queries: {
-          limit: 30,
-          filters: `date[greater_than]${oneMonthAgoISO}`,
-        },
+    let cancelled = false;
+    fetch('/api/flyer-events')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json() as Promise<{ contents: FlyerEvent[] }>;
       })
-      .then((res) => setEvents(res.contents as FlyerEvent[]))
+      .then((data) => {
+        if (!cancelled) setEvents(data.contents);
+      })
       .catch((error) => console.error('イベントの取得に失敗しました:', error));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return events;
