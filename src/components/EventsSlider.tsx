@@ -31,7 +31,18 @@ export function EventsSlider({
   return (
     <div className={containerClassName}>
       <h3 className={titleClassName}>{title}</h3>
-      <Carousel ariaLabel={title} options={{ interval: 4000, ...options }}>
+      <Carousel
+        ariaLabel={title}
+        options={{
+          interval: 4000,
+          // スマホ等で「視差効果を減らす」が有効だと Splide は自動再生を止めるため、
+          // 切り替えアニメーションだけ無効化して自動再生は続ける
+          reducedMotion: { speed: 0, rewindSpeed: 0, autoplay: true },
+          // タッチ端末ではタップ後に hover 状態が残り自動再生が止まるため、SP幅では hover 停止を無効化
+          breakpoints: { 767: { pauseOnHover: false } },
+          ...options,
+        }}
+      >
         {events.map((event) => (
           <CarouselSlide key={event.id}>
             {event.images?.url && (
